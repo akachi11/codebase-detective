@@ -1,19 +1,5 @@
 const EMBED_URL = process.env.EMBED_URL;
-
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-let extractor: any = null;
-
-async function getLocalExtractor() {
-  if (!extractor) {
-    const { pipeline, env } = await import("@xenova/transformers");
-    env.cacheDir = "/tmp/transformers-cache";
-    extractor = await pipeline(
-      "feature-extraction",
-      "Xenova/all-MiniLM-L6-v2"
-    );
-  }
-  return extractor;
-}
+const HF_TOKEN = process.env.HF_TOKEN;
 
 export async function getEmbeddings(texts: string[]): Promise<number[][]> {
   if (EMBED_URL) {
@@ -32,16 +18,33 @@ export async function getEmbeddings(texts: string[]): Promise<number[][]> {
     return embeddings;
   }
 
-  const ext = await getLocalExtractor();
-  const embeddings: number[][] = [];
-  for (const text of texts) {
-    const output = await ext(text, {
-      pooling: "mean",
-      normalize: true,
-    });
-    embeddings.push(Array.from(output.data));
+  if (HF_TOKEN) {
+    const res = await fetch(
+      "https://api-inference.huggingface.co/models/sentence-transformers/all-MiniLM-L6-v2",
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${HF_TOKEN}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          inputs: texts,
+          options: { wait_for_model: true },
+        }),
+      }
+    );
+
+    if (!res.ok) {
+      const error = await res.text();
+      throw new Error(`HuggingFace API error: ${error}`);
+    }
+
+    return res.json();
   }
-  return embeddings;
+
+  throw new Error(
+    "No embedding backend configured. Set EMBED_URL or HF_TOKEN."
+  );
 }
 
 export async function getQueryEmbedding(text: string): Promise<number[]> {
