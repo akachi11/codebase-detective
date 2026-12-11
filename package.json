@@ -21,7 +21,7 @@
     "react-syntax-highlighter": "^16.1.2"
   },
   "overrides": {
-    "onnxruntime-node": "npm:onnxruntime-web@1.14.0"
+    "onnxruntime-node": "npm:onnxruntime-web@^1.31.1"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
