@@ -8,6 +8,8 @@ async function getExtractor() {
       const { pipeline, env } = await import("@xenova/transformers");
       env.cacheDir = "/tmp/transformers-cache";
       env.allowLocalModels = false;
+      env.backends.onnx.wasm.numThreads = 1;
+      env.backends.onnx.wasm.proxy = false;
       return pipeline("feature-extraction", "Xenova/all-MiniLM-L6-v2");
     })();
   }
