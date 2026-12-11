@@ -27,7 +27,7 @@ export async function getEmbeddings(texts: string[]): Promise<number[][]> {
     let res: Response;
     try {
       res = await fetch(
-        "https://api-inference.huggingface.co/models/sentence-transformers/all-MiniLM-L6-v2",
+        "https://router.huggingface.co/hf-inference/models/sentence-transformers/all-MiniLM-L6-v2",
         {
           method: "POST",
           headers: {
