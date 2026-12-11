@@ -1,20 +1,5 @@
 const EMBED_URL = process.env.EMBED_URL;
-
-let extractorPromise: Promise<unknown> | null = null;
-
-async function getExtractor() {
-  if (!extractorPromise) {
-    extractorPromise = (async () => {
-      const { pipeline, env } = await import("@xenova/transformers");
-      env.cacheDir = "/tmp/transformers-cache";
-      env.allowLocalModels = false;
-      env.backends.onnx.wasm.numThreads = 1;
-      env.backends.onnx.wasm.proxy = false;
-      return pipeline("feature-extraction", "Xenova/all-MiniLM-L6-v2");
-    })();
-  }
-  return extractorPromise;
-}
+const GOOGLE_AI_KEY = process.env.GOOGLE_AI_KEY;
 
 export async function getEmbeddings(texts: string[]): Promise<number[][]> {
   if (EMBED_URL) {
@@ -32,17 +17,34 @@ export async function getEmbeddings(texts: string[]): Promise<number[][]> {
     return embeddings;
   }
 
-  const extractor = (await getExtractor()) as (
-    text: string,
-    opts: { pooling: string; normalize: boolean }
-  ) => Promise<{ data: Float32Array }>;
-
-  const results: number[][] = [];
-  for (const text of texts) {
-    const output = await extractor(text, { pooling: "mean", normalize: true });
-    results.push(Array.from(output.data));
+  if (!GOOGLE_AI_KEY) {
+    throw new Error("Set EMBED_URL or GOOGLE_AI_KEY environment variable");
   }
-  return results;
+
+  const requests = texts.map((text) => ({
+    model: "models/text-embedding-004",
+    content: { parts: [{ text }] },
+    outputDimensionality: 384,
+  }));
+
+  const res = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/text-embedding-004:batchEmbedContents?key=${GOOGLE_AI_KEY}`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ requests }),
+    }
+  );
+
+  if (!res.ok) {
+    const errorBody = await res.text();
+    throw new Error(`Google AI embedding error ${res.status}: ${errorBody}`);
+  }
+
+  const data = await res.json();
+  return data.embeddings.map(
+    (e: { values: number[] }) => e.values
+  );
 }
 
 export async function getQueryEmbedding(text: string): Promise<number[]> {

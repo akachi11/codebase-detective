@@ -5,9 +5,6 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   serverExternalPackages: ["@xenova/transformers"],
   turbopack: {
-    resolveAlias: {
-      "onnxruntime-node": "onnxruntime-web",
-    },
     rules: {
       "*.css": {
         loaders: ["@tailwindcss/turbopack"],
