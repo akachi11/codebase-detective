@@ -24,20 +24,31 @@ export async function getEmbeddings(texts: string[]): Promise<number[][]> {
   const results: number[][] = [];
 
   for (const text of texts) {
-    const res = await fetch(
-      "https://api-inference.huggingface.co/models/sentence-transformers/all-MiniLM-L6-v2",
-      {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${hfToken}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          inputs: text,
-          options: { wait_for_model: true },
-        }),
-      }
-    );
+    let res: Response;
+    try {
+      res = await fetch(
+        "https://api-inference.huggingface.co/models/sentence-transformers/all-MiniLM-L6-v2",
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${hfToken}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            inputs: text,
+            options: { wait_for_model: true },
+          }),
+        }
+      );
+    } catch (fetchErr: unknown) {
+      const cause =
+        fetchErr instanceof Error && "cause" in fetchErr
+          ? String((fetchErr as Record<string, unknown>).cause)
+          : "";
+      throw new Error(
+        `HF API network error: ${fetchErr}${cause ? ` | cause: ${cause}` : ""}`
+      );
+    }
 
     if (!res.ok) {
       const errorBody = await res.text();
