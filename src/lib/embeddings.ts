@@ -43,7 +43,7 @@ export async function getEmbeddings(texts: string[]): Promise<number[][]> {
     } catch (fetchErr: unknown) {
       const cause =
         fetchErr instanceof Error && "cause" in fetchErr
-          ? String((fetchErr as Record<string, unknown>).cause)
+          ? String((fetchErr as unknown as Record<string, unknown>).cause)
           : "";
       throw new Error(
         `HF API network error: ${fetchErr}${cause ? ` | cause: ${cause}` : ""}`
