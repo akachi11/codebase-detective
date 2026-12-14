@@ -50,7 +50,10 @@ export async function POST(req: NextRequest) {
       .single();
 
     if (repoError || !repo) {
-      return NextResponse.json({ error: "Failed to create repository record" }, { status: 500 });
+      return NextResponse.json(
+        { error: `Failed to create repository record: ${repoError?.message ?? "no row returned"}` },
+        { status: 500 }
+      );
     }
 
     const repositoryId = repo.id;
