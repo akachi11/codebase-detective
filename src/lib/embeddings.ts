@@ -21,30 +21,31 @@ export async function getEmbeddings(texts: string[]): Promise<number[][]> {
     throw new Error("Set EMBED_URL or GOOGLE_AI_KEY environment variable");
   }
 
-  const requests = texts.map((text) => ({
-    model: "models/text-embedding-004",
-    content: { parts: [{ text }] },
-    outputDimensionality: 384,
-  }));
+  const results: number[][] = [];
 
-  const res = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/text-embedding-004:batchEmbedContents?key=${GOOGLE_AI_KEY}`,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ requests }),
+  for (const text of texts) {
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1/models/gemini-embedding-001:embedContent?key=${GOOGLE_AI_KEY}`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          content: { parts: [{ text }] },
+          outputDimensionality: 384,
+        }),
+      }
+    );
+
+    if (!res.ok) {
+      const errorBody = await res.text();
+      throw new Error(`Google AI embedding error ${res.status}: ${errorBody}`);
     }
-  );
 
-  if (!res.ok) {
-    const errorBody = await res.text();
-    throw new Error(`Google AI embedding error ${res.status}: ${errorBody}`);
+    const data = await res.json();
+    results.push(data.embedding.values);
   }
 
-  const data = await res.json();
-  return data.embeddings.map(
-    (e: { values: number[] }) => e.values
-  );
+  return results;
 }
 
 export async function getQueryEmbedding(text: string): Promise<number[]> {
