@@ -13,7 +13,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Too many requests. Try again in a minute." }, { status: 429 });
     }
 
-    const { url } = await req.json();
+    const { url, force } = await req.json();
     if (!url) {
       return NextResponse.json({ error: "Missing repository URL" }, { status: 400 });
     }
@@ -32,12 +32,17 @@ export async function POST(req: NextRequest) {
       .eq("full_name", fullName)
       .single();
 
-    if (existing?.status === "ready") {
+    if (existing?.status === "ready" && !force) {
       return NextResponse.json({ repositoryId: existing.id, status: "ready" });
     }
 
     if (existing?.status === "indexing") {
       return NextResponse.json({ repositoryId: existing.id, status: "indexing" });
+    }
+
+    if (existing && force) {
+      await supabase.from("chunks").delete().eq("repository_id", existing.id);
+      await supabase.from("repositories").update({ status: "indexing" }).eq("id", existing.id);
     }
 
     const { data: repo, error: repoError } = await supabase
